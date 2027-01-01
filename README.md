@@ -13,6 +13,8 @@ Acht bekende F1-inhaalacties als interactieve 3D-scènes in three.js, ook te bek
 | Sakhir 2020 | Russell – Bottas (nacht) |
 | Monza 2021 | Norris – Leclerc |
 
+Live: https://bemmerzaal.github.io/AR-Formula-1-F1/ (elke push naar `main` wordt automatisch gepubliceerd)
+
 ## Starten
 
 Er is geen buildstap. Start een lokale server in deze map:
