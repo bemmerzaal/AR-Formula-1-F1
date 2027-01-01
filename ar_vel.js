@@ -1,8 +1,7 @@
 // Het printbare vel: zes herkenningsblokken, QR-code en korte uitleg. Als SVG voor het scherm en als PDF om te printen.
 import { BLOKKEN, CODES } from './ar_zoek.js';
-export const ADRES = 'https://claude.ai/artifact/EGSWQmihhA8jUbywtpzESa';
-// ?step= staat in https://claude.ai/.well-known/apple-app-site-association als uitzondering: iOS geeft zo'n link niet aan de Claude-app maar aan de browser. Daar werkt de camera wel.
-export const LINK = ADRES + '?step=ar#ar', NAAM = 'Buitenom op Interlagos';
+export const ADRES = 'https://bemmerzaal.github.io/AR-Formula-1-F1/';
+export const LINK = ADRES + '#ar', NAAM = 'Buitenom op Interlagos';
 const W = 21, H = 29.7;
 // Alles in centimeters vanaf linksboven. rects: zwarte vlakken, wit: witte vlakken eroverheen
 async function teken() {
@@ -11,7 +10,7 @@ async function teken() {
   const zwart = [], wit = []; for (const b of BLOKKEN) { const s = b.s * 100, c = s / 6, x = W / 2 + b.x * 100 - s / 2, y = H / 2 - b.y * 100 - s / 2; zwart.push([x, y, s, s]); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (CODES[b.id] >> (15 - (j * 4 + i)) & 1) wit.push([x + (i + 1) * c, y + (j + 1) * c, c, c]); }
   const q = qrcode(0, 'M'); q.addData(LINK); q.make(); const n = q.getModuleCount(), m = 5.4 / n, x0 = W / 2 - 2.7, y0 = H / 2 - 2.7; for (let j = 0; j < n; j++) for (let i = 0; i < n;) { if (!q.isDark(j, i)) { i++; continue; } let k = i; while (k < n && q.isDark(j, k)) k++; zwart.push([x0 + i * m, y0 + j * m, (k - i) * m, m]); i = k; }
   const kort = naam.length > 26 ? naam.slice(0, 25) + '.' : naam;
-  return { zwart, wit, tekst: [[H / 2 - 4.35, .8, 1, kort], [H / 2 - 3.5, .38, 0, 'Scan de code en richt je camera op dit vel'], [H / 2 + 3.75, .38, 0, 'Leg het vel plat neer, op een plek met genoeg licht'], [H / 2 + 4.35, .38, 0, 'Vraagt je browser om in te loggen? Gebruik je Claude-account']] };
+  return { zwart, wit, tekst: [[H / 2 - 4.35, .8, 1, kort], [H / 2 - 3.5, .38, 0, 'Scan de code en richt je camera op dit vel'], [H / 2 + 3.75, .38, 0, 'Leg het vel plat neer, op een plek met genoeg licht']] };
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), f = v => +v.toFixed(4);
 export async function svg() { const naam = NAAM, t = await teken(), p = a => a.map(([x, y, w, h]) => `M${f(x)} ${f(y)}h${f(w)}v${f(h)}h${f(-w)}z`).join(''); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Printvel met QR-code voor ${esc(naam)}"><path fill="#fff" d="M0 0h${W}v${H}H0z"/><path d="${p(t.zwart)}" shape-rendering="geometricPrecision"/><path fill="#fff" d="${p(t.wit)}"/>${t.tekst.map(([y, s, b, v]) => `<text x="${W / 2}" y="${f(y)}" font-size="${s}" font-family="Arial,Helvetica,sans-serif" font-weight="${b ? 700 : 400}" text-anchor="middle">${esc(v)}</text>`).join('')}</svg>`; }
