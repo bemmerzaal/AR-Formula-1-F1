@@ -1,0 +1,46 @@
+/* AR-stand en printvel. Zelfde werking als in Polderstad, in de kleuren van deze pagina */
+.deel { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); z-index: 3; }
+body.ar .panel, body.ar .head, body.ar .deel, body.ar #hint { display: none; }
+body.ar { background: #000; }
+#ar { position: fixed; inset: 0; z-index: 30; pointer-events: none; display: flex; flex-direction: column; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+#ar[hidden] { display: none; }
+#ar > * { pointer-events: auto; }
+#ar.midden { align-items: center; justify-content: center; }
+#ar.start { justify-content: flex-end; align-items: center; }
+.arbord { background: var(--green); color: var(--ink); padding: 16px; width: min(440px, 100%); }
+.arbord h2, .arvenster h2 { margin: 0; font: 700 26px/1.1 "Saira Condensed", sans-serif; }
+.arbord p { margin: 6px 0 0; }
+.arlijf { background: #fff; color: #10231a; width: min(440px, 100%); padding: 16px; display: grid; gap: 12px; max-height: 62vh; overflow-y: auto; touch-action: pan-y; }
+.arlijf p, .arvenster p { margin: 0; }
+.arlijf summary { min-height: 44px; display: flex; align-items: center; font-weight: 500; cursor: pointer; text-decoration: underline; }
+.knop { min-height: 44px; padding: 8px 14px; background: #e3ebe5; color: #10231a; text-align: center; }
+.knop.hoofd { background: var(--yellow); color: #14200f; min-height: 52px; font-size: 20px; }
+.knop.actie { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; line-height: 1.15; background: var(--green); color: #fff; }
+.knop.actie b { color: var(--yellow); font-weight: 700; white-space: nowrap; }
+.laadt { display: grid; justify-items: center; text-align: center; }
+.laadt .band { margin: 4px auto 12px; }
+.knop.aan { background: var(--green); color: #fff; }
+.knoppen { display: flex; flex-wrap: wrap; gap: 8px; }
+.knoppen > * { flex: 1 1 auto; }
+.fout { background: #fdeceb; color: #8c1f16; padding: 12px; display: grid; gap: 8px; }
+#ar input[readonly] { width: 100%; font-size: 16px; padding: 8px; border: 1px solid #b9c7be; -webkit-user-select: text; user-select: text; }
+#ar_h { align-self: center; margin: 0; background: #0a3a29d9; color: #fff; padding: 8px 14px; font-weight: 500; font-size: 15px; text-align: center; pointer-events: none !important; }
+#ar_h:empty { visibility: hidden; }
+#ar_k { position: absolute; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); width: 48px; height: 48px; padding: 12px; border-radius: 50%; background: #0a3a29b3; color: #fff; }
+#ar_k svg { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#ar_k[hidden], #ar_b[hidden], .schuif[hidden] { display: none; }
+.arbalk { background: #fffffff0; color: #10231a; padding: 10px 12px 12px; width: min(560px, 100%); align-self: center; margin-top: auto; display: grid; gap: 10px; }
+.schuif { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; font-weight: 500; }
+.schuif output { text-align: right; font-variant-numeric: tabular-nums; }
+.schuif input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: #15573f; }
+.arbalk .knop { padding: 8px 10px; }
+.arvenster { position: fixed; inset: 0; z-index: 40; background: #06140ed9; overflow-y: auto; padding: 16px; display: grid; place-items: center; }
+.arvenster > div { background: #fff; color: #10231a; padding: 18px; width: min(680px, 100%); display: grid; gap: 14px; }
+.arvel { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 22px; }
+.arvel svg { width: 100%; display: block; border: 1px solid #b9c7be; }
+.arvel ol { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 8px; }
+#ar_m { min-height: 22px; margin-top: 10px; }
+#arscherm { position: fixed; inset: 0; z-index: 60; background: #fff; width: 100%; height: 100%; padding: 8px; display: grid; place-items: center; }
+#arscherm svg { height: calc(100vh - 16px); max-width: 100%; display: block; }
+@media (max-width: 600px) { .arvel { grid-template-columns: 1fr; } #ar_v { width: 130px; } }
+@media (max-height: 480px) { .arbalk { width: min(900px, 100%); } }

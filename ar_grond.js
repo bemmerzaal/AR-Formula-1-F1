@@ -1,0 +1,88 @@
+// Volgt een gewone vloer zonder geprint vel. De bewegingssensor geeft de draaiing en wat "beneden" is,
+// herkenbare puntjes in de vloer geven de verplaatsing. Alle maten in meters, met een geschatte ooghoogte.
+// Stand: {q,t} van vloer naar camera. Vloer: x rechts, y van je af, z omhoog. Camera: x rechts, y omlaag, z vooruit.
+import { refine, qmat, qmul, mquat } from './ar_zoek.js';
+const inv = q => [-q[0], -q[1], -q[2], q[3]], NL = 4, HP = 4;
+const mm = (a, b) => { const o = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) o[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[j + 3] + a[i * 3 + 2] * b[j + 6]; return o; };
+/* Sensorstand (graden) naar draaiing wereld -> camera, z omhoog */
+export function sensor(alpha, beta, gamma, scherm = 0) {
+  const d = Math.PI / 180, ca = Math.cos(alpha * d), sa = Math.sin(alpha * d), cb = Math.cos(beta * d), sb = Math.sin(beta * d), cg = Math.cos(gamma * d), sg = Math.sin(gamma * d), c = Math.cos(scherm * d), s = Math.sin(scherm * d);
+  const T = [ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg, -cb * sa, cb * ca, sb, ca * sg + sa * sb * cg, sa * sg - ca * sb * cg, cb * cg]; // wereld -> toestel
+  return mquat(mm([c, -s, 0, -s, -c, 0, 0, 0, -1], T));
+}
+export const kantel = graden => { const a = graden * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return mquat([1, 0, 0, 0, -s, -c, 0, c, -s]); }; // zonder sensor: aangenomen kijkhoek omlaag
+/* Maquette midden in beeld op de vloer. Geeft null als je te vlak kijkt. */
+export function plek(qs, hoogte = 1.4) {
+  const R = qmat(qs), dn = -R[8]; if (dn < .17) return null; const ps = Math.atan2(-R[6], R[7]), c = Math.cos(ps / 2), s = Math.sin(ps / 2); // vooruit wordt +y
+  return { q: qmul(qs, [0, 0, s, c]), t: [0, 0, hoogte / dn] };
+}
+class Pyr { // beeld in vier maten
+  constructor(g, w, h) { this.L = [{ d: Float32Array.from(g), w, h }]; for (let l = 1; l < NL; l++) { const a = this.L[l - 1], W = a.w >> 1, H = a.h >> 1, d = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * 2 * a.w + x * 2; d[y * W + x] = (a.d[i] + a.d[i + 1] + a.d[i + a.w] + a.d[i + a.w + 1]) / 4; } this.L.push({ d, w: W, h: H }); } }
+}
+const bil = (L, x, y) => { if (x < 0 || y < 0 || x >= L.w - 1 || y >= L.h - 1) return NaN; const i = x | 0, j = y | 0, u = x - i, v = y - j, k = j * L.w + i, d = L.d; return (d[k] * (1 - u) + d[k + 1] * u) * (1 - v) + (d[k + L.w] * (1 - u) + d[k + L.w + 1] * u) * v; };
+
+export class Grond {
+  constructor() { this.k = .79; this.reset(); }
+  reset() { this.pose = null; this.kf = []; this.pt = []; this.n = 0; this.goed = 0; this.t = 0; this.v = null; this.wr = 0; this.recht = false; this.wp = null; this.wn = 0; this.kt = -9; this.qs = null; }
+  cam(w, h) { this.w = w; this.h = h; this.S = Math.max(w, h) * this.k; this.cx = (w - 1) / 2; this.cy = (h - 1) / 2; }
+  naar(R, t, X, Y) { const z = R[6] * X + R[7] * Y + t[2]; return z < .05 ? null : [(R[0] * X + R[1] * Y + t[0]) / z * this.S + this.cx, (R[3] * X + R[4] * Y + t[1]) / z * this.S + this.cy, z]; }
+  vloer(R, t, u, v) { const a = (u - this.cx) / this.S, b = (v - this.cy) / this.S, dz = R[2] * a + R[5] * b + R[8], oz = -(R[2] * t[0] + R[5] * t[1] + R[8] * t[2]); if (dz > -.06) return null; const s = -oz / dz, x = a * s - t[0], y = b * s - t[1], z = s - t[2]; return [R[0] * x + R[3] * y + R[6] * z, R[1] * x + R[4] * y + R[7] * z]; }
+  zetNeer(pose, g, w, h, qs) { const k = this.k; this.reset(); this.k = k; this.cam(w, h); this.pose = { q: [...pose.q], t: [...pose.t] }; this.qs = qs; this.hoog = Math.abs(qmat(pose.q)[8] * pose.t[2]); this.sleutel(new Pyr(g, w, h), []); }
+  hoeken(P) { // best herkenbare punt per vakje
+    const { d, w, h } = P.L[0], n = w * h, xx = new Float32Array(n), xy = new Float32Array(n), yy = new Float32Array(n), C = 20, out = [], r = 3;
+    for (let y = 1; y < h - 1; y++) for (let x = 1, i = y * w + 1; x < w - 1; x++, i++) { const a = (d[i + 1] - d[i - 1]) / 2, b = (d[i + w] - d[i - w]) / 2; xx[i] = a * a; xy[i] = a * b; yy[i] = b * b; }
+    const box = s => { const t = new Float32Array(n); for (let y = 0; y < h; y++) { let q = 0; for (let x = 0; x < w; x++) { q += s[y * w + x] - (x > 2 * r ? s[y * w + x - 2 * r - 1] : 0); if (x >= r) t[y * w + x - r] = q; } } const o = new Float32Array(n); for (let x = 0; x < w; x++) { let q = 0; for (let y = 0; y < h; y++) { q += t[y * w + x] - (y > 2 * r ? t[(y - 2 * r - 1) * w + x] : 0); if (y >= r) o[(y - r) * w + x] = q; } } return o; }, A = box(xx), B = box(xy), D = box(yy), m = 12;
+    for (let cy = m; cy < h - m; cy += C) for (let cx = m; cx < w - m; cx += C) { let b = 0, bx = 0, by = 0; for (let y = cy; y < Math.min(cy + C, h - m); y++) for (let x = cx; x < Math.min(cx + C, w - m); x++) { const i = y * w + x, e = (A[i] + D[i]) / 2 - Math.sqrt(((A[i] - D[i]) / 2) ** 2 + B[i] * B[i]); if (e > b) { b = e; bx = x; by = y; } } if (b > 90) out.push([bx, by, b]); }
+    return out.sort((a, b) => b[2] - a[2]);
+  }
+  sleutel(P, zicht) { // nieuw ijkbeeld met nieuwe punten erbij
+    const R = qmat(this.pose.q), t = [...this.pose.t], K = { P, R, t, q: [...this.pose.q] }; this.kf.push(K); this.kt = this.t; let n = 0;
+    for (const [x, y] of this.hoeken(P)) { if (zicht.some(z => (z[0] - x) ** 2 + (z[1] - y) ** 2 < 196)) continue; const p = this.vloer(R, t, x, y); if (!p) continue; const c = this.naar(R, t, ...p); if (!c || c[2] > this.hoog * 5) continue; this.pt.push({ X: p[0], Y: p[1], K, x, y, g: 0, b: 0 }); if (++n > 90) break; }
+    if (this.kf.length > 30) { const o = this.kf.splice(1, 1)[0]; this.pt = this.pt.filter(p => p.K !== o); }
+  }
+  zoek(p, P, R, t, u, v, top) { // vervormt het ijkstukje naar de verwachte kijkhoek en schuift het op zijn plek
+    const K = p.K, D = (du, dv) => { const f = this.vloer(R, t, u + du, v + dv); return f && this.naar(K.R, K.t, f[0], f[1]); }, e = 6, a = D(e, 0), b = D(0, e), c0 = D(0, 0); if (!a || !b || !c0) return null;
+    const A = [(a[0] - c0[0]) / e, (b[0] - c0[0]) / e, (a[1] - c0[1]) / e, (b[1] - c0[1]) / e], det = A[0] * A[3] - A[1] * A[2]; if (!(det > .06 && det < 16)) return null;
+    let x = u, y = v, ncc = 0; const N = HP * 2 + 1, M = N + 2, T = new Float32Array(M * M), gx = new Float32Array(N * N), gy = new Float32Array(N * N), I = new Float32Array(N * N);
+    for (let l = top; l >= 0; l--) {
+      const s = 1 << l, kl = Math.max(0, Math.min(NL - 1, Math.round(Math.log2(Math.sqrt(det) * s)))), ks = 1 << kl, KL = K.P.L[kl], CL = P.L[l]; let bad = false;
+      for (let j = 0; j < M && !bad; j++) for (let i = 0; i < M; i++) { const dx = (i - HP - 1) * s, dy = (j - HP - 1) * s, q = bil(KL, (p.x + A[0] * dx + A[1] * dy + .5) / ks - .5, (p.y + A[2] * dx + A[3] * dy + .5) / ks - .5); if (q !== q) { bad = true; break; } T[j * M + i] = q; } if (bad) { if (l) continue; return null; }
+      let mT = 0, a11 = 0, a12 = 0, a22 = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = (j + 1) * M + i + 1, o = j * N + i; mT += T[k]; gx[o] = (T[k + 1] - T[k - 1]) / 2; gy[o] = (T[k + M] - T[k - M]) / 2; a11 += gx[o] * gx[o]; a12 += gx[o] * gy[o]; a22 += gy[o] * gy[o]; } mT /= N * N; let vT = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) vT += (T[(j + 1) * M + i + 1] - mT) ** 2; const dt = a11 * a22 - a12 * a12; if (dt < 400) { if (l) continue; return null; }
+      let X = (x + .5) / s - .5, Y = (y + .5) / s - .5; for (let it = 0; it < 9; it++) { let mI = 0; for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const q = bil(CL, X + i - HP, Y + j - HP); if (q !== q) return null; I[o] = q; mI += q; } mI /= N * N; let vI = 0, cc = 0; for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const d = I[o] - mI; vI += d * d; cc += d * (T[(j + 1) * M + i + 1] - mT); } ncc = cc / Math.sqrt(vI * vT + 1e-6); const gain = Math.min(3, Math.max(.33, Math.sqrt(vT / (vI + 1e-6)))); let b1 = 0, b2 = 0; for (let j = 0, o = 0; j < N; j++) for (let i = 0; i < N; i++, o++) { const r = (T[(j + 1) * M + i + 1] - mT) - (I[o] - mI) * gain; b1 += r * gx[o]; b2 += r * gy[o]; } const dx = (a22 * b1 - a12 * b2) / dt, dy = (a11 * b2 - a12 * b1) / dt; if (Math.hypot(dx, dy) > 4) break; X += dx; Y += dy; if (dx * dx + dy * dy < 6e-4) break; }
+      if (l && ncc < .35) continue; x = (X + .5) * s - .5; y = (Y + .5) * s - .5;
+    }
+    return ncc > .72 && Math.hypot(x - u, y - v) < (top > 2 ? 60 : 34) ? [x, y] : null;
+  }
+  lijkt(R, t) { let b = null, e = 9; for (const K of this.kf) { const q = this.verschil(R, t, K); if (q < e) { e = q; b = K; } } return b; }
+  verschil(R, t, K) { const o = K.R, c = R[2] * o[2] + R[5] * o[5] + R[8] * o[8], tr = [0, 1, 2].map(i => -(R[i] * t[0] + R[i + 3] * t[1] + R[i + 6] * t[2]) + (o[i] * K.t[0] + o[i + 3] * K.t[1] + o[i + 6] * K.t[2])); return Math.hypot(...tr) / this.hoog + (1 - c) * .3 + (1 - (R[6] * o[6] + R[7] * o[7] + R[8] * o[8])) * .8; }
+  /* Kwijt: schuif het ijkbeeld als geheel over de vloer tot het past */
+  herken(P, v) {
+    const R = qmat(v.q), K = this.lijkt(R, v.t); if (!K) return []; const pt = l => { const o = [], L = P.L[l], s = 1 << l; for (let y = 14; y < this.h - 14; y += 20) for (let x = 14; x < this.w - 14; x += 20) { const f = this.vloer(R, v.t, x, y); if (f && Math.hypot(...f) < this.hoog * 3) o.push([f[0], f[1], bil(L, (x + .5) / s - .5, (y + .5) / s - .5)]); } return o; };
+    const score = (Q, l, a, b) => { const L = K.P.L[l], s = 1 << l; let n = 0, A = 0, B = 0, AA = 0, BB = 0, AB = 0; for (const [X, Y, i] of Q) { const c = this.naar(K.R, K.t, X - a, Y - b); if (!c) continue; const j = bil(L, (c[0] + .5) / s - .5, (c[1] + .5) / s - .5); if (j !== j) continue; n++; A += i; B += j; AA += i * i; BB += j * j; AB += i * j; } return n < Q.length * .3 || n < 30 ? -1 : (AB - A * B / n) / Math.sqrt((AA - A * A / n) * (BB - B * B / n) + 1e-6); };
+    const H = this.hoog, beste = (Q, l, c, st, n) => { const o = []; for (const [x, y] of c) for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) o.push([x + i * st, y + j * st, score(Q, l, x + i * st, y + j * st)]); o.sort((a, b) => b[2] - a[2]); const u = []; for (const q of o) { if (!u.some(z => Math.hypot(z[0] - q[0], z[1] - q[1]) < st * 1.6)) u.push(q); if (u.length > 4) break; } return u; };
+    return beste(pt(2), 2, beste(pt(3), 3, [[0, 0]], H * .05, 9), H * .016, 2).slice(0, 4).filter(q => q[2] > .3).map(([a, b]) => ({ q: v.q, t: v.t.map((z, i) => z + R[i * 3] * a + R[i * 3 + 1] * b) }));
+  }
+  /* Zonder sensor: welke kijkhoek past het best bij wat je ziet terwijl je beweegt? */
+  waterpas(M) {
+    const K = this.kf[0], L = M.filter(m => m[0].K === K); if (L.length < 14 || this.verschil(qmat(this.pose.q), this.pose.t, K) < .16) return; const W = []; for (let a = -24; a <= 24; a += 4) for (let b = -12; b <= 12; b += 6) W.push([a, b]); this.wp ||= new Float64Array(W.length); const Q = L.map(m => [(m[1][0] - this.cx) / this.S, (m[1][1] - this.cy) / this.S]), D = Math.PI / 360;
+    const ref = ([a, b]) => { const q = qmul([Math.sin(a * D), 0, Math.sin(b * D), 1], K.q), l = Math.hypot(...q); return q.map(v => v / l); }, pas = h => { const q = ref(h), R = qmat(q), P = L.map(m => this.vloer(R, K.t, m[0].x, m[0].y)); if (P.some(p => !p)) return null; const dq = qmul(this.pose.q, inv(K.q)); return refine({ q: qmul(dq, q), t: this.pose.t }, P, Q, 7); };
+    W.forEach((h, i) => { const r = pas(h); this.wp[i] += r ? Math.min(4, r.e / L.length * this.S * this.S) : 4; }); this.wn = (this.wn || 0) + 1; if (this.wn < 8) return; let b = 0; for (let i = 1; i < W.length; i++) if (this.wp[i] < this.wp[b]) b = i; const nul = W.findIndex(h => !h[0] && !h[1]), beter = this.wp[b] < this.wp[nul] * .8; this.wp = null; this.wn = 0;
+    if (!beter) { if (++this.wr > 2) this.recht = true; return; } const r = pas(W[b]); return r && { q: r.q, t: r.t };
+  }
+  /* Nieuw camerabeeld. g: grijswaarden, qs: sensorstand of null. Geeft de stand terug. */
+  beeld(g, w, h, qs, dt) {
+    if (!this.pose) return null; if (w !== this.w || h !== this.h) { const p = this.pose, k = this.k; this.reset(); this.k = k; this.zetNeer(p, g, w, h, qs); return this.pose; } this.t += dt;
+    const P = new Pyr(g, w, h); let v = this.pose; if (qs && this.qs) { const d = qmul(qs, inv(this.qs)), D = qmat(d), t = v.t; v = { q: qmul(d, v.q), t: [D[0] * t[0] + D[1] * t[1] + D[2] * t[2], D[3] * t[0] + D[4] * t[1] + D[5] * t[2], D[6] * t[0] + D[7] * t[1] + D[8] * t[2]] }; } else if (this.v && this.goed) v = { q: v.q, t: v.t.map((a, i) => a + this.v[i] * .8) }; this.qs = qs;
+    const pass = (v, top, max) => { const R = qmat(v.q), C = []; for (const p of this.pt) { const c = this.naar(R, v.t, p.X, p.Y); p.z = null; if (!c || c[0] < 12 || c[1] < 12 || c[0] > w - 13 || c[1] > h - 13) continue; p.z = c; C.push(p); } C.sort((a, b) => (b.g - b.b * 2) - (a.g - a.b * 2)); const M = []; for (const p of C.slice(0, max)) { const m = this.zoek(p, P, R, v.t, p.z[0], p.z[1], top); if (m) M.push([p, m]); else if (this.goed) p.b++; } M.tot = Math.min(C.length, max); return M; };
+    const los = (v, M) => { let L = M, r = v; for (let it = 0; it < 4; it++) { if (L.length < 7) return null; r = refine(r, L.map(m => [m[0].X, m[0].Y]), L.map(m => [(m[1][0] - this.cx) / this.S, (m[1][1] - this.cy) / this.S]), 8); const R = qmat(r.q), e = M.map(([p, m]) => { const c = this.naar(R, r.t, p.X, p.Y); return c ? Math.hypot(c[0] - m[0], c[1] - m[1]) : 99; }), md = [...e].sort((a, b) => a - b)[e.length >> 1], lim = Math.max(1.1, Math.min(6, md * 2.6)), N = M.filter((_, i) => e[i] < lim); r.e2 = e; r.lim = lim; if (N.length === L.length && it) { L = N; break; } L = N; } return L.length < 7 || L.length < M.length * .35 ? null : { q: r.q, t: r.t, L, M, e: r.e2, lim: r.lim }; };
+    const was = this.goed; let s = null, M; if (was || this.t < .2) { M = pass(v, qs ? 2 : 3, 50); s = los(v, M); if (s) { M = pass(s, 1, 130); s = los(s, M) || s; } }
+    if (!s) { let b = null; for (const c of this.herken(P, v)) { let m = pass(c, 2, 60), q = los(c, m); if (!q || q.L.length < 14) continue; const tot = m.tot; m = pass(q, 1, 130); q = los(q, m); if (q && q.L.length > Math.max(14, m.tot * .5, tot * .4) && (!b || q.L.length > b.L.length)) b = q; } s = b; }
+    if (s && Math.hypot(...s.t.map((a, i) => a - v.t[i])) < this.hoog * (this.goed ? .35 : 1)) {
+      s.M.forEach(([p], i) => s.e[i] < s.lim ? p.g++ : p.b += 2); this.v = this.goed ? s.t.map((a, i) => a - this.pose.t[i]) : null; this.pose = { q: s.q, t: s.t }; this.n = s.L.length; this.goed++; this.pt = this.pt.filter(p => p.b < p.g * .6 + 14);
+      // nieuw ijkbeeld als er weinig punten over zijn of de kijkhoek flink anders is
+      if (this.t - this.kt > .25 && this.n >= 9) { const R = qmat(s.q), best = this.verschil(R, s.t, this.lijkt(R, s.t)); if (best > .22 || (this.n < 28 && best > .05)) this.sleutel(P, s.M.map(m => m[1])); }
+      if (!qs && !this.recht && !(this.goed % 4)) { const q = this.waterpas(s.M.filter((_, i) => s.e[i] < s.lim)); if (q) { const wr = this.wr; this.zetNeer(q, g, w, h, null); this.wr = wr; } }
+    } else { this.goed = 0; this.n = 0; if (this.v) { this.v = this.v.map(a => a * .9); v = { q: v.q, t: v.t.map((a, i) => a + (was && !qs ? 0 : this.v[i])) }; } this.pose = v; }
+    return this.pose;
+  }
+}
