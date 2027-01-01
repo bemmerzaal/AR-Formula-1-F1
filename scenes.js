@@ -1,4 +1,4 @@
-/* De acht inhaalacties. Per actie: baanvorm, tempo, lijnen, auto's, lucht en omgeving.
+/* De twaalf inhaalacties. Per actie: baanvorm, tempo, lijnen, auto's, lucht en omgeving.
    Baan: ['-', meters] is recht, ['L'|'R', straal, graden] is een bocht. n is de plek op de baan: links positief. */
 (() => {
 const rad = d => d * Math.PI / 180;
@@ -31,6 +31,12 @@ const L = {
   br: { ...ZON, lo: .38, hi: .62, zon: [-.72, .55, .42], zk: [1, .93, .82], sterk: 3.3, mist: [0xb6c0c4, .0011], fg: [.64, .7, .73], vol: [.07, .12], ev: 1.3, sat: 1.04 },
   sa: { soort: 'nacht', zon: [-.3, .86, .42], zk: [.95, .98, 1], sterk: 2.1, mist: [0x0c0e14, .0016], fg: [.1, .1, .105], vol: [.1, 0], ev: 1.7, sat: 1.02 },
   it: { ...ZON, lo: .66, hi: .9, hor: [.72, .78, .8], zon: [.62, .5, .6], zk: [1, .89, .7], sterk: 4.2, mist: [0xc2c9c4, .0009], fg: [.68, .7, .66], vol: [.08, .18], ev: 1.32, sat: 1.06 } };
+
+Object.assign(L, {
+  im: { ...ZON, lo: .5, hi: .74, zon: [-.5, .62, .6], zk: [1, .94, .84], sterk: 3.9, mist: [0xb8c8d2, .0009], fg: [.62, .7, .76], vol: [.06, .12], ev: 1.24, sat: 1.06 },
+  hu: { ...ZON, lo: .6, hi: .84, hor: [.74, .78, .8], zon: [.4, .7, .59], zk: [1, .93, .8], sterk: 4.2, mist: [0xc4cacb, .0009], fg: [.68, .71, .7], vol: [.07, .14], ev: 1.24, sat: 1.05 },
+  at: { ...ZON, lo: .62, hi: .84, zon: [.55, .5, .67], zk: [1, .91, .76], sterk: 4.2, mist: [0xb6c8d6, .0007], fg: [.6, .69, .76], vol: [.06, .14], ev: 1.24, sat: 1.08 },
+  ad: { soort: 'nacht', zon: [.35, .86, -.37], zk: [.96, .98, 1], sterk: 2.2, mist: [0x0d1018, .0014], fg: [.1, .1, .11], vol: [.1, 0], ev: 1.7, sat: 1.06 } });
 
 /* ---------- Omgevingen ---------- */
 const RW = ['#c5261d', '#eceae4'], sponsor = ['PLENS', 'NEVEL', 'GRIP', 'STROOMLIJN', 'BUITENOM'];
@@ -106,6 +112,45 @@ const monza = b => { const { strip, wall, kerb, taper, M, LEN, HW, oldR, rail, t
   b.bomen({ aantal: 1000, min: 20, max: 90, dicht: 2.2, laag: 1.1, hoog: [3, 5.8], tint: [.16, .12, .3, .24, .3], ok: (s, n) => !(s > A && s < B + 150 && n > 0 && n < 42) && !(s > C - 130 && n < 0 && n > -66) && !(s > E - 20 && n > 0 && n < 38) }); b.rem(C - 130, F + 20, 'R');
   b.gras([[A + 388, B - 18, -8.3, 0], [0, C - 118, -99, -11], [A + 20, B + 135, 9.6, 99], [B - 46, B + 86, 0, 9.9], [B + 148, C - 8, 15, 99], [C - 122, 9e3, -99, 0], [C - 10, F + 135, 0, 99]], [20, LEN - 60]); };
 
+const imola = b => { // Tamburello: links, rechts, links
+  const { strip, wall, kerb, taper, M, LEN, HW, oldR, rail, tyre, verf, grind } = b, [, A, B, C, D, E, F] = M, gr = verf(0x2e7d4f);
+  kerb(A - 70, A + 4, -1, ...RW, 1.2); kerb(A - 4, B + 6, 1, ...RW, 1.7); kerb(C - 6, D + 6, -1, ...RW, 1.7); kerb(E + 10, F + 10, 1, ...RW, 1.5); kerb(F, F + 90, -1, ...RW, 1.3);
+  { const f = taper(A - 90, D - 10, 24, 50); strip(A - 90, D - 10, -HW - 3, s => -HW - 3 - f(s) * b.clamp((C + 10 - s) / 40, .25, 1), .004, grind); } strip(A - 90, C, -HW - .1, -HW - 3, .006, oldR); strip(C - 4, D + 8, -HW - 1.7, -HW - 3.2, .009, gr);
+  { const f = taper(C - 10, F - 10, 20, 50); strip(C - 10, F - 10, HW + 2.6, s => HW + 2.6 + f(s), .004, grind); strip(C - 10, E + 20, HW + .1, HW + 2.6, .006, oldR); } strip(A - 2, B + 4, HW + 1.6, HW + 3.2, .008, gr);
+  { const f = taper(F - 20, LEN - 1, 9, 50); strip(F - 20, LEN - 1, -HW - .1, s => -HW - .1 - f(s), .004, oldR); }
+  wall(0, A - 100, -HW - 6, .2, 1.1, rail); b.hek(0, A - 100, -HW - 6.6, 3.2); wall(A - 100, D, -HW - 30, 0, 1.3, tyre); b.reclame(A - 100, D, -HW - 31, 1.9, 'PLENS', '#c5261d', '#fff'); wall(0, B + 10, HW + 8, 0, 1.1, rail); b.hek(0, B + 10, HW + 8.6, 3.2); wall(C + 10, LEN - 1, HW + 25, 0, 1.2, tyre); b.reclame(C + 10, LEN - 1, HW + 26, 1.6, 'NEVEL', '#123a63', '#fff');
+  b.boog(190, 'GRIP', '#f2c21b', '#b3221a'); b.tribune([150, 196, 242, 288], HW + 28, { dak: 0xdfe3e6, kl: [0xb23a30, 0xd8d9d4, 0xe08a2a, 0x3c4146] }); b.tribune([A - 60, A - 14], -HW - 52, { dak: 0xdfe3e6, kl: [0xb23a30, 0xd8d9d4, 0xe08a2a, 0x3c4146] }); b.gebouw(90, HW + 30, 80, 10, 16, 0xdcdad2);
+  b.bord(A - 150, -HW - 3.4, '150'); b.bord(A - 100, -HW - 3.4, '100'); b.bord(A - 50, -HW - 3.4, '50'); b.bomen({ aantal: 820, min: 42, max: 190, hoog: [2.4, 5.2], tint: [.22, .09, .26, .22, .26] }); b.heuvels(10, 0x4d6a3f, 46); b.rem(A - 100, B + 10, 'V'); b.rem(A - 110, B + 10, 'R');
+  b.gras([[0, A - 98, -13.5, 0], [A - 100, D + 8, -99, 0], [0, B + 12, 15, 99], [A - 6, B + 8, 0, 10.4], [C - 12, F + 12, 0, 99], [F - 22, 9e3, -17, 0]], [20, LEN - 60]); };
+
+const hongarije = b => { // Hungaroring: bocht 1 en 2
+  const { strip, wall, kerb, taper, M, LEN, HW, oldR, rail, tyre, verf, grind } = b, [, A, B, C, D] = M, gr = verf(0x2f8a4e), HU = ['#c5261d', '#eceae4', '#2c8a4e', '#eceae4'];
+  kerb(A + 6, B - 4, -1, HU, 0, 1.6); kerb(A - 70, A + 4, 1, HU, 0, 1.2); kerb(B - 12, B + 80, 1, HU, 0, 1.5); kerb(C + 4, D - 4, 1, HU, 0, 1.6); kerb(D - 10, D + 80, -1, HU, 0, 1.4);
+  { const f = taper(A - 130, B + 40, 26, 70); strip(A - 130, B + 40, HW + .1, s => HW + .1 + f(s), .004, oldR); } strip(B - 14, B + 84, HW + 1.5, HW + 3, .008, gr); strip(A + 2, B - 2, -HW - 1.5, -HW - 3.4, .008, gr);
+  { const f = taper(C - 70, D + 60, 22, 50); strip(C - 70, D + 60, -HW - .1, s => -HW - .1 - f(s), .004, grind); }
+  wall(0, A - 130, HW + 8, 0, 1.1, rail); b.hek(0, A - 130, HW + 8.6, 3.4); wall(A - 130, B + 40, HW + 30, 0, 1.3, tyre); b.reclame(A - 130, B + 40, HW + 31, 2, 'BUITENOM', '#c5261d', '#fff'); b.hek(A - 130, B + 40, HW + 32, 3.4); wall(0, A - 60, -HW - 9, 0, 1.1, rail); b.reclame(20, A - 70, -HW - 9.4, 1, 'GRIP', '#f2c21b', '#1b1b1b'); wall(C - 80, D + 60, -HW - 25, 0, 1.2, tyre);
+  b.boog(170, 'NEVEL', '#15573f', '#fff'); b.tribune([150, 196, 242, 288, 334, 380], HW + 30, { dak: 0xd6d9da, kl: [0xe08a2a, 0xd8d9d4, 0x2d4e86, 0xb23a30] }); b.tribune([A - 40, A + 4], HW + 56, { dak: 0xd6d9da, kl: [0xe08a2a, 0xd8d9d4, 0x2d4e86, 0xb23a30] }); b.gebouw(190, -HW - 30, 190, 10, 16, 0xe2e1dc);
+  b.bord(A - 150, HW + 3.4, '150'); b.bord(A - 100, HW + 3.4, '100'); b.bord(A - 50, HW + 3.4, '50'); b.bomen({ aantal: 520, min: 50, max: 260, hoog: [1.9, 3.8], tint: [.19, .09, .24, .28, .26] }); b.heuvels(11, 0x6d7a48, 40); b.rem(A - 90, B - 10, 'V'); b.rem(A - 110, B - 10, 'R');
+  b.gras([[A - 132, B + 86, 0, 99], [0, A - 128, 14.6, 99], [0, A - 58, -99, -15.5], [A + 2, B, -11, 0], [C - 72, D + 84, -99, 0], [C, D, 0, 9]], [20, LEN - 60]); };
+
+const oostenrijk = b => { // Red Bull Ring: bocht 3, met veel asfalt aan de buitenkant
+  const { strip, wall, kerb, taper, M, LEN, HW, oldR, rail, tyre, verf } = b, [, A, B] = M, gr = verf(0x3f9a4c);
+  kerb(A + 2, B + 2, -1, ...RW, 1.7); kerb(A - 80, A - 4, 1, ...RW, 1.2); kerb(B - 6, B + 90, 1, ...RW, 1.5);
+  { const f = taper(A - 130, B + 170, 30, 70); strip(A - 130, B + 170, HW + .1, s => HW + .1 + f(s), .004, oldR); } strip(B - 8, B + 94, HW + 1.5, HW + 3.2, .008, gr); strip(A, B + 4, -HW - 1.6, -HW - 3.4, .008, gr);
+  wall(0, A - 130, HW + 7, .2, 1.1, rail); b.hek(0, A - 130, HW + 7.6, 3); wall(A - 130, B + 170, HW + 33, 0, 1.3, tyre); b.reclame(A - 130, B + 170, HW + 34, 2, 'STROOMLIJN', '#14234f', '#f2c21b'); wall(0, A - 50, -HW - 12, .2, 1.1, rail); wall(B + 50, LEN - 1, -HW - 12, .2, 1.1, rail); wall(B + 170, LEN - 1, HW + 9, .2, 1.1, rail);
+  b.boog(A - 260, 'PLENS', '#14234f', '#f2c21b'); const kl = [0xe87a1e, 0xe87a1e, 0xd8d9d4, 0x2d4e86]; b.tribune([A - 60, A - 14, A + 20], HW + 60, { dak: 0xd6d9da, kl }); b.tribune([B + 70, B + 116, B + 162], HW + 58, { dak: 0xd6d9da, kl });
+  b.bord(A - 150, HW + 3.4, '150'); b.bord(A - 100, HW + 3.4, '100'); b.bord(A - 50, HW + 3.4, '50'); b.bomen({ aantal: 760, min: 48, max: 250, dicht: 1.3, laag: 1.5, hoog: [2.2, 4.6], tint: [.28, .07, .28, .17, .22] }); b.heuvels(13, 0x5c8250, 62); b.rem(A - 80, B, 'V'); b.rem(A - 100, B + 10, 'R');
+  b.gras([[A - 132, B + 172, 0, 99], [0, A - 128, 13.6, 99], [A - 4, B + 6, -11, 0], [B + 170, 9e3, 15.5, 99]], [20, LEN - 60]); };
+
+const abudhabi = b => { // Yas Marina: haarspeld bocht 5 en het rechte stuk erna
+  const { strip, wall, kerb, taper, M, LEN, HW, oldR, rail, tyre, verf } = b, [, A, B, C, D] = M, bl = verf(0x2367b0), lb = verf(0x58a6cf), BW = ['#2367b0', '#eceae4'];
+  kerb(A + 10, B - 10, -1, ...BW, 1.3); kerb(C + 4, D - 4, 1, ...BW, 1.7); kerb(C - 70, C + 2, -1, ...BW, 1.2); kerb(D - 8, D + 90, -1, ...BW, 1.5);
+  { const f = taper(C - 120, D + 130, 27, 60); strip(C - 120, D + 130, -HW - .1, s => -HW - .1 - f(s), .004, oldR); } { const f = taper(C - 50, D + 70, 1, 30); for (const [i, m] of [[0, bl], [1, lb], [2, bl], [3, lb]]) strip(C - 50, D + 70, s => -HW - 2 - i * 3, s => -HW - 2 - (i + f(s) * .75) * 3, .008, m); }
+  strip(C + 2, D - 2, HW + 1.6, HW + 4.6, .008, bl); strip(0, C - 120, -HW - .1, -HW - 5, .004, oldR); strip(0, C - 30, HW + .1, HW + 5, .004, oldR); strip(D + 30, LEN - 1, HW + .1, HW + 5, .004, oldR); strip(D + 130, LEN - 1, -HW - .1, -HW - 5, .004, oldR);
+  wall(0, C - 120, -HW - 6, 0, 1.1, rail); b.hek(0, C - 120, -HW - 6.6, 3); wall(C - 120, D + 130, -HW - 30, 0, 1.3, tyre); b.reclame(C - 120, D + 130, -HW - 31, 2, 'NEVEL', '#1d57a8', '#fff'); wall(D + 130, LEN - 1, -HW - 6, 0, 1.1, rail); b.reclame(D + 130, LEN - 1, -HW - 6.3, 1, 'PLENS', '#1f9a8c', '#fff'); wall(0, C - 30, HW + 6, 0, 1.1, rail); wall(D + 30, LEN - 1, HW + 6, 0, 1.1, rail);
+  b.boog(C - 230, 'STROOMLIJN', '#123a63', '#fff'); b.boog(D + 230, 'GRIP', '#f2c21b', '#b3221a'); const kl = [0xd8d9d4, 0xe08a2a, 0x2d4e86, 0x3c4146]; b.tribune([C - 30, C + 12], -HW - 56, { dak: 0xe4e8ea, kl }); b.tribune([D + 30, D + 76, D + 122], -HW - 54, { dak: 0xe4e8ea, kl });
+  b.masten(54); b.stad({ n: 110, x: 250, z: 60, r: 620, h: [10, 70], licht: 1 }); b.bord(C - 100, -HW - 3.4, '100'); b.bord(C - 50, -HW - 3.4, '50'); b.rem(C - 80, D - 6, 'V'); b.rem(C - 100, D - 4, 'R'); };
+
 /* ---------- De acties ---------- */
 const INT = [['L', 45, 105], ['R', 70, 60], ['-', 20], ['L', 115, 130]];
 window.SCENES = [
@@ -165,6 +210,33 @@ window.SCENES = [
   autos: { V: { verf: ['oranje', '4', 'NOR', ['#1d3f94', '#ffffff', '#c8102e'], ['#c8e03a', '#1f2a44']], breed: 1, halo: 1, ring: '#f4f4f0', gat: [[30, -8], [150, -6.6], [230, -5.4], [300, -3.6], [380, -1.2], [460, .8], [560, 2.8], [700, 5], [800, 6.2], [880, 6.4], [950, 8], [1100, 14]], n: [[30, -1], [130, -3.5], [230, -6], [320, -7.9], [400, -7.4], [480, -5.8], [600, -4.2], [800, -2.5], [932, 5.2], [983, -5.2], [1060, 3], [1200, 3]] },
     R: { verf: ['rood', '16', 'LEC', ['#c8102e', '#ffffff', '#c8102e'], ['#c5261d', '#f4f4ee']], breed: 1, halo: 1, ring: '#f4f4f0', n: [[30, 0], [130, -1.6], [230, -3], [320, -4.7], [400, -3.9], [480, -2], [600, 1], [800, 1.6], [932, 5], [983, -5], [1060, 2.4], [1200, 1]] },
     P: { verf: ['oranje', '3', 'RIC', 0, ['#2f6fd0', '#f4f4ee']], naam: 'Ricciardo', breed: 1, halo: 1, ring: '#f4f4f0', dt: 1.5, n: 'R' }, H: { verf: ['navy', '11', 'PER', ['#1f8a4c', '#ffffff', '#c8102e'], ['#f4f4ee', '#1f8a4c']], naam: 'Pérez', breed: 1, halo: 1, ring: '#f4f4f0', dt: -1.3, n: 'R' } },
-  fase: (s, g, m) => s < 180 ? 'Curva Grande in' : g < -4 ? 'Norris kiest de binnenkant' : g < -.3 ? 'Twee wielen in het gras' : g < 3.5 ? 'Erlangs' : s < m[3] ? 'Norris houdt de Roggia dicht' : 'Norris is tweede' }];
+  fase: (s, g, m) => s < 180 ? 'Curva Grande in' : g < -4 ? 'Norris kiest de binnenkant' : g < -.3 ? 'Twee wielen in het gras' : g < 3.5 ? 'Erlangs' : s < m[3] ? 'Norris houdt de Roggia dicht' : 'Norris is tweede' },
+{ id: 'im25', verslag: 1, jaar: 2025, plek: 'Imola', kop: 'Buitenom in Tamburello', sub: 'Verstappen langs Piastri, Imola 2025', hero: 'Max', ander: 'Piastri', lucht: L.im, grond: [0xe6f0c6, 1], om: imola, asfalt: 0xd4d3d0, tv: 11.6,
+  baan: [['-', 560], ['L', 62, 52], ['-', 14], ['R', 72, 60], ['-', 18], ['L', 150, 42], ['-', 380]], bocht: [330, 900], van: 110, duur: 15,
+  tempo: [[0, 38], [150, 57], [300, 71], [430, 80], [462, 75], [560, 45], [590, 38], [650, 38], [706, 43], [834, 59], [1214, 80]],
+  autos: { V: { verf: ['navy', '1', 'VER', ['#c8102e', '#ffffff', '#1d3f94'], ['#f4f4ee', '#f0641e']], breed: 1, halo: 1, ring: '#f2c21b', gat: [[100, -8], [300, -10], [440, -9.6], [500, -4.8], [560, -1.2], [600, .8], [640, 2.6], [706, 6.4], [834, 9.5], [1100, 12]], n: [[100, -3.4], [260, -3.8], [440, -4.8], [550, -4.4], [590, -1.6], [668, -5.2], [770, 1.5], [830, 4.6], [950, 0], [1100, -1]] },
+    R: { verf: ['oranje', '81', 'PIA', ['#1d3f94', '#ffffff', '#c8102e'], ['#2d83d6', '#f2c21b']], breed: 1, halo: 1, ring: '#f2c21b', n: [[100, 1], [300, 2.6], [440, 3.4], [550, 3], [588, 4.8], [630, 2.2], [668, -1.8], [720, .6], [810, 4.4], [950, 1], [1100, 0]] },
+    P: { verf: ['zilver', '63', 'RUS', ['#1d3f94', '#ffffff', '#c8102e'], ['#d3382c', '#f4f4ee'], '#17191b'], naam: 'Russell', breed: 1, halo: 1, ring: '#f2c21b', gat: [[100, -11], [300, -7.6], [440, -6.9], [560, -6.7], [640, -9], [706, -11.5], [834, -14], [1100, -18]], n: 'R' },
+    H: { verf: ['oranje', '4', 'NOR', ['#1d3f94', '#ffffff', '#c8102e'], ['#c8e03a', '#1f2a44']], naam: 'Norris', breed: 1, halo: 1, ring: '#f2c21b', gat: [[100, -18], [440, -17], [600, -17], [706, -20], [1100, -28]], n: [[100, -2], [440, -1.4], [550, -3], [588, 4], [668, -4.6], [810, 4.2], [950, 1], [1100, 0]] } },
+  fase: (s, g, m) => s < m[1] - 120 ? 'Start, Max ligt derde' : g < -3 ? 'Later remmen, buitenom' : s < m[3] && g < 3 ? 'Buitenom, naast elkaar' : s < m[4] ? 'Binnenkant in bocht 3' : 'Max leidt' },
+{ id: 'hu26', verslag: 1, jaar: 2026, plek: 'Boedapest', kop: 'Duik in bocht 1', sub: 'Verstappen langs Hamilton, Hongarije 2026', hero: 'Max', ander: 'Hamilton', lucht: L.hu, grond: [0xf0e6b0, 1], om: hongarije, asfalt: 0xd2cfc9, spat: { k: 'V', van: 500, tot: 566, kol: [.62, .63, .65], as: 1.75, zij: 0, hoog: .8, sterk: .4 },
+  baan: [['-', 560], ['R', 33, 165], ['-', 175], ['L', 42, 115], ['-', 280]], bocht: [360, 900], van: 120, duur: 14.5,
+  tempo: [[0, 66], [250, 80], [430, 86], [455, 83], [545, 38], [585, 27], [620, 26], [660, 33], [780, 60], [815, 56], [860, 33], [900, 33], [960, 45], [1194, 70]],
+  autos: { V: { verf: ['navy', '3', 'VER', ['#c8102e', '#ffffff', '#1d3f94'], ['#f4f4ee', '#f0641e']], halo: 1, ring: '#f4f4f0', gat: [[60, -18], [300, -16], [440, -13.5], [500, -5.6], [545, -.8], [580, 1.4], [620, 2.6], [655, 4.4], [760, 9], [860, 9.5], [1100, 14]], n: [[60, 0], [370, -.4], [450, -4], [540, -5.3], [607, -4.8], [640, -2.2], [680, -1.4], [730, 2.4], [800, -3.5], [872, 4.8], [950, -3], [1100, -2]] },
+    R: { verf: ['rood', '44', 'HAM', ['#1d3f94', '#ffffff', '#c8102e'], ['#f2c21b', '#8a3fb0']], halo: 1, ring: '#f4f4f0', n: [[60, 0], [400, .5], [500, 1.2], [560, .6], [607, -1.6], [650, 2], [720, 1], [800, -3], [872, 4.8], [950, -3], [1100, -2]] },
+    P: { verf: ['wit', '30', 'LAW', ['#1d3f94', '#ffffff', '#c8102e'], ['#2f6fd0', '#f4f4ee']], naam: 'Lawson', halo: 1, ring: '#f4f4f0', dt: -.75, n: 'R' } },
+  fase: (s, g, m) => s < m[1] - 120 ? 'Max zit er ver achter' : g < -2 ? 'Heel laat remmen' : s < m[2] + 10 ? 'Binnendoor in bocht 1' : g < 8 ? 'Erlangs' : 'Plek terug' },
+{ id: 'at19', verslag: 1, jaar: 2019, plek: 'Spielberg', kop: 'Wiel tegen wiel', sub: 'Verstappen langs Leclerc, Oostenrijk 2019', hero: 'Max', ander: 'Leclerc', lucht: L.at, grond: [0xdcf0c0, 1], om: oostenrijk, asfalt: 0xd3d2cf, spat: { k: 'R', van: 612, tot: 672, kol: [.6, .6, .6], as: 0, zij: 0, hoog: .9, sterk: .5 },
+  baan: [['-', 560], ['R', 22, 118], ['-', 440]], bocht: [360, 820], van: 120, duur: 14.5,
+  tempo: [[0, 58], [250, 76], [430, 83], [455, 80], [540, 34], [575, 20.5], [600, 22], [650, 37], [750, 58], [1045, 80]],
+  autos: { V: { verf: ['navy', '33', 'VER', ['#c8102e', '#ffffff', '#1d3f94'], ['#f4f4ee', '#f0641e']], breed: 1, halo: 1, ring: '#f4f4f0', gat: [[60, -10], [300, -8], [440, -6.4], [500, -2.6], [545, -.3], [582, .8], [605, 1.2], [625, 1.5], [660, 3], [720, 6.4], [850, 9.5], [1000, 12]], n: [[60, -.6], [360, -1.6], [470, -4.8], [545, -5.2], [582, -4.6], [605, -1.6], [625, 2], [650, 4.4], [720, 4.4], [850, 1], [1000, 0]] },
+    R: { verf: ['rood', '16', 'LEC', ['#c8102e', '#ffffff', '#c8102e'], ['#c5261d', '#f4f4ee']], breed: 1, halo: 1, ring: '#f4f4f0', n: [[60, 0], [440, .3], [545, .6], [582, -.8], [605, 1.6], [625, 4.4], [650, 7.8], [690, 9], [740, 7], [820, 3], [950, 1]] } },
+  fase: (s, g, m) => s < m[1] - 110 ? 'Max valt weer aan' : g < -1 ? 'Binnendoor bij het remmen' : s < m[2] + 5 ? 'Naast elkaar in bocht 3' : s < m[2] + 60 ? 'Contact, Leclerc moet wijd' : 'Max leidt' },
+{ id: 'ad21', verslag: 1, jaar: 2021, plek: 'Abu Dhabi', kop: 'De laatste ronde', sub: 'Verstappen langs Hamilton, Abu Dhabi 2021', hero: 'Max', ander: 'Hamilton', lucht: L.ad, grond: [0xffffff, 0, 'zand'], om: abudhabi, asfalt: 0xc2c2c4, zij: -1,
+  baan: [['-', 90], ['R', 260, 28], ['-', 330], ['L', 21, 168], ['-', 620]], bocht: [330, 860], van: 110, duur: 17,
+  tempo: [[0, 62], [217, 70], [420, 80], [445, 78], [530, 34], [575, 23], [605, 24], [680, 45], [850, 69], [1228, 86]],
+  autos: { V: { verf: ['navy', '33', 'VER', ['#c8102e', '#ffffff', '#1d3f94'], ['#f4f4ee', '#f0641e']], breed: 1, halo: 1, ring: '#d0271c', gat: [[0, -15], [217, -12], [400, -9.6], [470, -4.8], [530, -.6], [578, 1.8], [610, 3.6], [680, 8], [800, 7.4], [920, 4.8], [1040, 4.4], [1168, 6.5]], n: [[0, -1], [150, -3.4], [300, -.4], [430, 3.4], [530, 5.2], [578, 5], [615, .6], [680, -3.8], [790, -2], [890, 2], [1000, 3], [1168, 2]] },
+    R: { verf: ['zwart', '44', 'HAM', ['#1d3f94', '#ffffff', '#c8102e'], ['#f2c21b', '#8a3fb0'], '#17191b'], breed: 1, halo: 1, ring: '#f4f4f0', n: [[0, -1], [150, -3.8], [300, -1], [430, -1], [530, -1.6], [578, 1.4], [612, -3], [680, -4.6], [790, -3], [890, -3], [1000, -3.4], [1168, -3]] } },
+  fase: (s, g, m) => s < m[3] - 110 ? 'Laatste ronde, verse softs' : g < -1 ? 'Duik naar de binnenkant' : s < m[4] + 15 ? 'Binnendoor in bocht 5' : s < m[4] + 190 ? 'Erlangs' : 'Hamilton probeert het nog eens' }];
 window.KERN = { pchip, baan, rit, pad };
 })();
