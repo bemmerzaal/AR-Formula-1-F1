@@ -39,19 +39,20 @@ h1{margin:0;font:700 clamp(26px,4.4vw,38px)/1 "Saira Condensed",sans-serif}
 @keyframes rol{to{transform:rotate(1turn)}}
 #lkop{margin:0;font:700 27px/1.1 "Saira Condensed",sans-serif}#lsub{margin:5px 0 0;color:var(--soft);font-size:15px;max-width:34ch}#ltekst{margin:12px 0 0;font:600 17px/1.2 "Saira Condensed",sans-serif;color:var(--yellow);min-height:21px}
 body.ar #load{background:#06140ec4}
-#kies{position:fixed;inset:0;z-index:45;background:#06140ed9;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));display:grid;align-items:start;justify-items:center}
+#kies{position:fixed;inset:0;z-index:45;background:#06140ed9;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));display:grid;align-items:start;justify-items:center}
 .kiesin{width:min(860px,100%);background:var(--green);padding:14px;margin:auto}
 .kieskop{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.kieskop h2{margin:0;font:700 26px/1.1 "Saira Condensed",sans-serif}.kieskop button{height:44px;padding:0 14px;background:var(--green2)}
 #kieslijst{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 #kieslijst button{background:var(--green2);padding:10px 10px 12px;text-align:left;display:grid;gap:3px}
 #kieslijst svg{width:100%;height:74px}#kieslijst path{fill:none;stroke:#fff;stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
 #kieslijst b{font:700 20px/1.1 "Saira Condensed",sans-serif}#kieslijst span{font:400 14px/1.3 Saira,sans-serif;color:var(--soft)}
+@media(max-width:560px){#kies{padding-left:8px;padding-right:8px}.kiesin{padding:10px}.kieskop{margin-bottom:8px}.kieskop h2{font-size:22px}#kieslijst{grid-template-columns:repeat(3,1fr);gap:6px}#kieslijst button{padding:7px 7px 8px;align-content:start}#kieslijst svg{height:46px}#kieslijst b{font-size:17px}#kieslijst span{font-size:12px;line-height:1.2}}
 #kieslijst [aria-current=true]{background:var(--yellow);color:#14200f}#kieslijst [aria-current=true] path{stroke:#14200f}#kieslijst [aria-current=true] span{color:#3a3f12}
 </style>
 <div id="load" role="status"><div class="lbeeld"><svg viewBox="0 0 120 80" aria-hidden="true"><path id="lbaan"/><path id="lbal" pathLength="100"/></svg></div>
 <svg class="band" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#15181a"/><path d="M13 20A22.5 22.5 0 0 1 51 20M51 44A22.5 22.5 0 0 1 13 44" fill="none" stroke="#ffd91a" stroke-width="3.6"/><circle cx="32" cy="32" r="15.5" fill="#3b4347"/><g stroke="#aab4b8" stroke-width="3"><path d="M32 18v28M19.9 25l24.2 14M19.9 39l24.2-14"/></g><circle cx="32" cy="32" r="4.4" fill="#f4f7f2"/></svg>
 <p id="lkop">Even laden</p><p id="lsub"></p><p id="ltekst">Auto's rollen de baan op</p></div>
-<div id="kies" role="dialog" aria-modal="true" aria-label="Kies een inhaalactie" hidden><div class="kiesin"><div class="kieskop"><h2>Kies een inhaalactie</h2><button id="kiesdicht">Sluiten</button></div><div id="kieslijst"></div></div></div>
+<div id="kies" role="dialog" aria-modal="true" aria-label="Kies een inhaalactie" hidden><div class="kiesin"><div class="kieskop"><h2 id="kieskop">Kies een inhaalactie</h2><button id="kiesdicht">Sluiten</button></div><div id="kieslijst"></div></div></div>
 <div id="app">
 <main id="stage">
   <div class="deel"><claude-share></claude-share></div><div class="head"><h1 id="kop">Buitenom op Interlagos</h1><p id="sub">Verstappen langs Rosberg, São Paulo 2016</p><button id="kiesknop" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z"/></svg>Kies een actie</button></div>
@@ -100,7 +101,7 @@ body.ar #load{background:#06140ec4}
 </div></section>
 </div>
 
-<script src="scenes.js"></script>
+<script src="scenes.js?v=2"></script>
 <script type="module" src="ar.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -580,7 +581,7 @@ const wachtLijn=()=>new Promise(r=>setTimeout(r,Math.max(380,1000-(performance.n
 const klaarLaad=async()=>{await wachtLijn();load.classList.add('weg');setTimeout(()=>{if(load.classList.contains('weg'))load.hidden=true},420)};
 const kies=async id=>{const N=SCENES.find(d=>d.id==id);if(!N||bezig)return;bewaar.set(id);if(N==D){t=0;hold=0;setPlay(true);return}const sp=matchMedia('(prefers-reduced-motion:reduce)').matches;laadOp(N);await bouw(N,0);setPlay(false);await klaarLaad();setPlay(!sp);dispatchEvent(new Event('race-wissel'))};
 /* kiezer */
-const kiezer=()=>{const o=$('kies');if(!o.hidden)return;const vorig=document.activeElement;$('kieslijst').innerHTML=[...SCENES].sort((a,b)=>a.jaar-b.jaar).map(d=>`<button data-id="${d.id}" aria-current="${d==D}"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="${KERN.pad(d)}"/></svg><b>${d.plek} ${d.jaar}</b><span>${d.sub.split(',')[0].replace(' langs ',' \u2013 ')}</span></button>`).join('');
+const kiezer=()=>{const o=$('kies');if(!o.hidden)return;const vorig=document.activeElement;$('kieskop').textContent=`Kies uit ${SCENES.length} acties`;$('kieslijst').innerHTML=[...SCENES].sort((a,b)=>a.jaar-b.jaar).map(d=>`<button data-id="${d.id}" aria-current="${d==D}"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="${KERN.pad(d)}"/></svg><b>${d.plek} ${d.jaar}</b><span>${d.sub.split(',')[0].replace(' langs ',' \u2013 ')}</span></button>`).join('');
   o.hidden=false;const dicht=()=>{o.hidden=true;removeEventListener('keydown',esc);vorig?.focus?.({preventScroll:true})},esc=e=>{if(e.key=='Escape')dicht()};addEventListener('keydown',esc);o.querySelector('[aria-current=true]').focus({preventScroll:true});
   o.onclick=e=>{const b=e.target.closest('[data-id]');if(b){dicht();kies(b.dataset.id)}else if(e.target==o||e.target.closest('#kiesdicht'))dicht()}};
 $('kiesknop').onclick=kiezer;
