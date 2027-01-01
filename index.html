@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Buitenom op Interlagos</title>
-<meta name="claude:search" content="Acht beroemde Formule 1-inhaalacties uit 2014 tot en met 2021 als interactieve 3D-scènes in three.js: Silverstone, Spa, Interlagos in de regen en in 2019, Bakoe, Shanghai, Sakhir bij nacht en Monza. Je kiest een actie, draait de camera vrij rond de auto's, spoelt, vertraagt en wisselt tussen vrije, achtervolg-, helikopter- en tv-camera. Ook als maquette in AR op de grond of op een geprint vel.">
+<meta name="claude:search" content="Twaalf beroemde Formule 1-inhaalacties uit 2014 tot en met 2026 als interactieve 3D-scènes in three.js: Silverstone, Spa, Interlagos in de regen en in 2019, Bakoe, Shanghai, Sakhir bij nacht, Monza, Spielberg, Abu Dhabi, Imola en Boedapest. Je kiest een actie, draait de camera vrij rond de auto's, spoelt, vertraagt en wisselt tussen vrije, achtervolg-, helikopter- en tv-camera. Ook als maquette in AR op de grond of op een geprint vel.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;500&display=swap">
 <style>
@@ -96,7 +96,7 @@ body.ar #load{background:#06140ec4}
     <div class="seg" role="group" aria-label="Volg"><button data-foc="duel" aria-pressed="true">Duel</button><button data-foc="V" aria-pressed="false" id="nV">Max</button><button data-foc="R" aria-pressed="false" id="nR">Rosberg</button></div>
     <div class="seg sp" role="group" aria-label="Snelheid"><button data-sp="1" aria-pressed="true">1×</button><button data-sp=".5" aria-pressed="false">½×</button><button data-sp=".2" aria-pressed="false">⅕×</button></div>
   </div>
-  <p class="note">Op het oog nagebouwd uit losse videobeelden. Afstanden, snelheden en baanvorm zijn geschat.</p>
+  <p class="note" id="noot">Op het oog nagebouwd uit losse videobeelden. Afstanden, snelheden en baanvorm zijn geschat.</p>
 </div></section>
 </div>
 
@@ -232,7 +232,7 @@ const wall=(s0,s1,n,y0,y1,mat,step=3)=>{s0=Math.max(0,s0);s1=Math.min(LEN-1,s1);
   for(let i=0;i<=c;i++){const s=mix(s0,s1,i/c);at(s,n(s),P);p.push(P.x,y0,P.z,P.x,y1,P.z);u.push(s/4,0,s/4,1);if(i<c){const a=i*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();const m=new T.Mesh(g,mat);m.layers.enable(1);wereld.add(m);return m};
 const std=(o)=>new T.MeshStandardMaterial({side:T.DoubleSide,...o});
-const grass=new T.Mesh(new T.PlaneGeometry(3600,3600),turf(std({map:grassT,envMapIntensity:.55})));grass.rotation.x=-PI/2;grass.position.set(200,-.05,-180);grass.receiveShadow=true;scene.add(grass);
+const grass=new T.Mesh(new T.PlaneGeometry(3600,3600,72,72),turf(std({map:grassT,envMapIntensity:.55})));grass.rotation.x=-PI/2;grass.position.set(200,-.05,-180);grass.receiveShadow=true;scene.add(grass);
 const road=wet(std({map:roadT}),{rough:.5,bump:1,base:1,weg:1});
 const white=wet(std({color:0xc9ccc6}),{rough:.42,bump:.5,wear:.5,pud:-.05}), green=wet(std({color:0x1f7050}),{rough:.46,bump:.7,wear:.4,pud:-.06}), oldR=wet(std({map:roadT,color:0xc9cccc}),{rough:.56,bump:1.2,pud:-.05,weg:1}), grind=wet(std({map:grindT}),{rough:.9,bump:2.2,pud:-.2});
 const grondZet=()=>{const[c,lev,k]=D.grond;grass.material.map=k=='zand'?zandT:k=='beton'?betonT:grassT;grass.material.color.setHex(c);G.lev.value=lev;road.color.setHex(D.asfalt);oldR.color.setHex(D.asfalt).multiplyScalar(.9);strip(0,LEN-1,-HW,HW,0,road,14,1);for(const q of[-1,1])strip(0,LEN-1,q*(HW-.32),q*(HW-.12),.012,white,14,1)};
@@ -573,14 +573,14 @@ const bouw=async(N,p0)=>{const p=k=>mix(p0,1,k);bezig=true;await laad(p(.02),'Ba
     const nm=a.naam||(k=='V'||k=='R'?D.sub.split(',')[0].split(' langs ')[k=='V'?0:1]:'');if(nm){const e=document.createElement('div');e.className='tag'+(k=='V'?' max':'');e.textContent=nm;e.style.visibility='hidden';stage.append(e);tags[k]=e}await laad(p(.62+.26*(keys.indexOf(k)+1)/keys.length))}
   weg=null;scene.add(wereld);wereld.traverse(o=>{if(o.isInstancedMesh&&o.count>150&&!tufts.some(q=>q.m==o))heavy.push(o)});tvZet();bochtZet();voet.teken();
   {const u=spM.uniforms,w=D.spat=='water';u.li.value=w?1:D.spat?.soort=='vonk'?0:.5;u.kol.value.setRGB(...(w||!D.spat?[.43,.475,.495]:D.spat.kol));w?u.mk.value.setRGB(.397,.434,.438):u.mk.value.setRGB(...D.lucht.fg)}
-  $('kop').textContent=D.kop;$('sub').textContent=D.sub;$('nA').textContent='Achter '+D.hero;$('nV').textContent=D.hero;$('nR').textContent=D.ander;$('mark').style.left=`calc(8px + (100% - 16px)*${passT/DUR})`;for(const k in last)delete last[k];
+  $('kop').textContent=D.kop;$('noot').textContent=(D.verslag?'Nagebouwd uit wedstrijdverslagen.':'Op het oog nagebouwd uit losse videobeelden.')+' Afstanden, snelheden en baanvorm zijn geschat.';$('sub').textContent=D.sub;$('nA').textContent='Achter '+D.hero;$('nV').textContent=D.hero;$('nR').textContent=D.ander;$('mark').style.left=`calc(8px + (100% - 16px)*${passT/DUR})`;for(const k in last)delete last[k];
   t=0;hold=0;lastH=null;await laad(p(.92),'Laatste puntjes');for(const k of keys)pose(k,0);arZet(AR.on);if(!AR.on)place(mode=='tv'?'vrij':mode);draw(.016);await laad(1,'Klaar');bezig=false;clock.getDelta();slow=.016;wait=0};
 /* de baanlijn altijd even laten aftekenen, ook op een snel toestel */
 const wachtLijn=()=>new Promise(r=>setTimeout(r,Math.max(380,1000-(performance.now()-laadT))));
 const klaarLaad=async()=>{await wachtLijn();load.classList.add('weg');setTimeout(()=>{if(load.classList.contains('weg'))load.hidden=true},420)};
 const kies=async id=>{const N=SCENES.find(d=>d.id==id);if(!N||bezig)return;bewaar.set(id);if(N==D){t=0;hold=0;setPlay(true);return}const sp=matchMedia('(prefers-reduced-motion:reduce)').matches;laadOp(N);await bouw(N,0);setPlay(false);await klaarLaad();setPlay(!sp);dispatchEvent(new Event('race-wissel'))};
 /* kiezer */
-const kiezer=()=>{const o=$('kies');if(!o.hidden)return;const vorig=document.activeElement;$('kieslijst').innerHTML=SCENES.map(d=>`<button data-id="${d.id}" aria-current="${d==D}"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="${KERN.pad(d)}"/></svg><b>${d.plek} ${d.jaar}</b><span>${d.sub.split(',')[0].replace(' langs ',' \u2013 ')}</span></button>`).join('');
+const kiezer=()=>{const o=$('kies');if(!o.hidden)return;const vorig=document.activeElement;$('kieslijst').innerHTML=[...SCENES].sort((a,b)=>a.jaar-b.jaar).map(d=>`<button data-id="${d.id}" aria-current="${d==D}"><svg viewBox="0 0 120 80" aria-hidden="true"><path d="${KERN.pad(d)}"/></svg><b>${d.plek} ${d.jaar}</b><span>${d.sub.split(',')[0].replace(' langs ',' \u2013 ')}</span></button>`).join('');
   o.hidden=false;const dicht=()=>{o.hidden=true;removeEventListener('keydown',esc);vorig?.focus?.({preventScroll:true})},esc=e=>{if(e.key=='Escape')dicht()};addEventListener('keydown',esc);o.querySelector('[aria-current=true]').focus({preventScroll:true});
   o.onclick=e=>{const b=e.target.closest('[data-id]');if(b){dicht();kies(b.dataset.id)}else if(e.target==o||e.target.closest('#kiesdicht'))dicht()}};
 $('kiesknop').onclick=kiezer;
