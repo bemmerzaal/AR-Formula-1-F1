@@ -89,5 +89,5 @@ Zoeker.K = Array.from({ length: 9 }, (_, i) => .62 + i * .06);
 /* Rustig beeld: kleine trillingen wegfilteren, echte bewegingen meteen volgen */
 export class Rust {
   constructor() { this.p = null; }
-  put(p, dt) { if (!this.p) return this.p = { q: [...p.q], t: [...p.t] }; const o = this.p; let d = o.q.reduce((s, v, i) => s + v * p.q[i], 0); const sg = d < 0 ? -1 : 1, ang = 2 * Math.acos(Math.min(1, Math.abs(d))), mv = Math.hypot(...p.t.map((v, i) => v - o.t[i])) / p.t[2], e = Math.max(ang / .02, mv / .012), a = Math.min(1, .22 + .78 * Math.min(1, e * e)) ** (.033 / Math.max(dt, .012)); o.q = qnorm(o.q.map((v, i) => v + (p.q[i] * sg - v) * a)); o.t = o.t.map((v, i) => v + (p.t[i] - v) * a); return o; }
+  put(p, dt, vlot = 1) { if (!this.p) return this.p = { q: [...p.q], t: [...p.t] }; const o = this.p; let d = o.q.reduce((s, v, i) => s + v * p.q[i], 0); const sg = d < 0 ? -1 : 1, ang = 2 * Math.acos(Math.min(1, Math.abs(d))), mv = Math.hypot(...p.t.map((v, i) => v - o.t[i])) / p.t[2], e = Math.max(ang / .02, mv / .012) * vlot, a = Math.min(1, .22 + .78 * Math.min(1, e * e)) ** (.033 / Math.max(dt, .012)); o.q = qnorm(o.q.map((v, i) => v + (p.q[i] * sg - v) * a)); o.t = o.t.map((v, i) => v + (p.t[i] - v) * a); return o; }
 }
